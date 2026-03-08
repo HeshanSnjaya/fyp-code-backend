@@ -24,10 +24,10 @@ class User(Base):
     __tablename__ = "users"
     
     id = Column(Integer, primary_key=True, index=True)
-    email = Column(String, unique=True, index=True, nullable=False)
-    username = Column(String, unique=True, index=True, nullable=False)
-    hashed_password = Column(String, nullable=False)
-    full_name = Column(String)
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    username = Column(String(100), unique=True, index=True, nullable=False)
+    hashed_password = Column(String(255), nullable=False)
+    full_name = Column(String(255))
     role = Column(Enum(UserRole), default=UserRole.USER)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -38,7 +38,7 @@ class Question(Base):
     __tablename__ = "questions"
     
     id = Column(Integer, primary_key=True, index=True)
-    pattern = Column(String, nullable=False, index=True)
+    pattern = Column(String(100), nullable=False, index=True)
     question_text = Column(Text, nullable=False)
     difficulty = Column(Enum(DifficultyLevel), nullable=False)
     expected_keywords = Column(JSON, nullable=False)
@@ -54,14 +54,14 @@ class Test(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    repo_url = Column(String, nullable=False)
+    repo_url = Column(String(1000), nullable=False)
     status = Column(Enum(TestStatus), default=TestStatus.ANALYZING)
     
     files_analyzed = Column(Integer)
     patterns_detected = Column(JSON)
     algorithms_detected = Column(JSON)
     code_quality_score = Column(Float)
-    code_quality_grade = Column(String)
+    code_quality_grade = Column(String(5))
     code_metrics = Column(JSON)
     
     selected_questions = Column(JSON)
@@ -69,7 +69,7 @@ class Test(Base):
     
     component_scores = Column(JSON)
     final_score = Column(Float)
-    final_grade = Column(String)
+    final_grade = Column(String(5))
     feedback = Column(JSON)
     
     started_at = Column(DateTime(timezone=True), server_default=func.now())

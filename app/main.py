@@ -13,11 +13,13 @@ from .ml_classifier import classifier
 from .quality_scorer import calculate_code_metrics, calculate_quality_score
 from .question_generator import generate_questions
 from .answer_evaluator import evaluator
+from .database import init_db
+from .routers import auth, admin, tests
 
 app = FastAPI(
     title="Code Evaluation Platform",
-    description="AI-powered code evaluation and interview system",
-    version="1.0.0"
+    description="AI-powered code evaluation and interview system with authentication",
+    version="2.0.0"
 )
 
 # CORS middleware
@@ -29,13 +31,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Load ML models on startup
+# Include routers
+app.include_router(auth.router)
+app.include_router(admin.router)
+app.include_router(tests.router)
+
+# Load ML models and initialize database on startup
 @app.on_event("startup")
 async def load_models():
-    print("🚀 Loading ML models...")
+    print("🚀 Initializing application...")
+    print("📊 Creating database tables...")
+    init_db()
+    print("✓ Database initialized")
+    print("🤖 Loading ML models...")
     classifier.load_model()
     evaluator.load_model()
     print("✓ Models loaded successfully")
+    print("🎉 Application ready!")
 
 @app.get("/")
 async def root():

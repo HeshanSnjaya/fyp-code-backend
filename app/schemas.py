@@ -1,5 +1,7 @@
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, EmailStr
 from typing import List, Dict, Optional
+from datetime import datetime
+from enum import Enum
 
 class AnalyzeRequest(BaseModel):
     repo_url: str = Field(..., examples=["https://github.com/username/repo"])
@@ -71,3 +73,121 @@ class FinalResult(BaseModel):
     feedback: List[str]
     strengths: List[str]
     improvements: List[str]
+
+class UserRoleEnum(str, Enum):
+    ADMIN = "admin"
+    USER = "user"
+
+class DifficultyEnum(str, Enum):
+    EASY = "easy"
+    MEDIUM = "medium"
+    HARD = "hard"
+
+class TestStatusEnum(str, Enum):
+    ANALYZING = "analyzing"
+    READY = "ready"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+class UserSignup(BaseModel):
+    email: EmailStr
+    username: str
+    password: str
+    full_name: Optional[str] = None
+
+class UserLogin(BaseModel):
+    username: str
+    password: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+class User(BaseModel):
+    id: int
+    email: str
+    username: str
+    full_name: Optional[str]
+    role: UserRoleEnum
+    is_active: bool
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class QuestionCreate(BaseModel):
+    pattern: str = Field(..., description="Algorithm or pattern category")
+    question_text: str
+    difficulty: DifficultyEnum
+    expected_keywords: List[str]
+    max_marks: float = 1.0
+
+class QuestionUpdate(BaseModel):
+    question_text: Optional[str] = None
+    difficulty: Optional[DifficultyEnum] = None
+    expected_keywords: Optional[List[str]] = None
+    max_marks: Optional[float] = None
+    is_active: Optional[bool] = None
+
+class QuestionResponse(BaseModel):
+    id: int
+    pattern: str
+    question_text: str
+    difficulty: str
+    expected_keywords: List[str]
+    max_marks: float
+    is_active: bool
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class TestCreate(BaseModel):
+    repo_url: str
+
+class AnswerSubmit(BaseModel):
+    question_id: int
+    answer_text: Optional[str] = None
+    is_skipped: bool = False
+
+class TestResponse(BaseModel):
+    id: int
+    user_id: int
+    repo_url: str
+    status: TestStatusEnum
+    files_analyzed: Optional[int]
+    patterns_detected: Optional[List[DetectedPattern]]
+    algorithms_detected: Optional[Dict]
+    code_quality_score: Optional[float]
+    code_quality_grade: Optional[str]
+    current_question_index: int
+    final_score: Optional[float]
+    final_grade: Optional[str]
+    started_at: datetime
+    completed_at: Optional[datetime]
+    
+    class Config:
+        from_attributes = True
+
+class QuestionForTest(BaseModel):
+    id: int
+    pattern: str
+    question_text: str
+    difficulty: str
+    max_marks: float
+    
+    class Config:
+        from_attributes = True
+
+class AnswerResponse(BaseModel):
+    id: int
+    question_id: int
+    answer_text: Optional[str]
+    similarity_score: Optional[float]
+    marks_obtained: Optional[float]
+    feedback: Optional[str]
+    is_skipped: bool
+    
+    class Config:
+        from_attributes = True

@@ -2,8 +2,28 @@ import os
 import shutil
 import subprocess
 import re
+import stat
+import time
 from typing import List, Dict
 from .settings import settings
+
+def _handle_remove_readonly(func, path, exc):
+    """Error handler for Windows readonly file removal"""
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+def _force_remove_directory(path: str, max_retries: int = 3):
+    """Force remove directory with retry logic for Windows"""
+    for attempt in range(max_retries):
+        try:
+            if os.path.exists(path):
+                shutil.rmtree(path, onerror=_handle_remove_readonly)
+            return
+        except Exception as e:
+            if attempt < max_retries - 1:
+                time.sleep(0.5)
+                continue
+            print(f"Warning: Could not remove {path}: {e}")
 
 def _sanitize_dirname(repo_url: str) -> str:
     """Create safe directory name from repo URL"""
@@ -14,9 +34,8 @@ def clone_repository(repo_url: str) -> str:
     os.makedirs(settings.workdir, exist_ok=True)
     local_path = os.path.join(settings.workdir, _sanitize_dirname(repo_url))
     
-    # Remove if exists
-    if os.path.exists(local_path):
-        shutil.rmtree(local_path)
+    # Force remove old clone if exists (handles Windows readonly files)
+    _force_remove_directory(local_path)
     
     try:
         # Clone with depth 1 for faster download

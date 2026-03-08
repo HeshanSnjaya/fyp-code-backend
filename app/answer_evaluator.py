@@ -1,5 +1,5 @@
 from sentence_transformers import SentenceTransformer, util
-from typing import List, Dict
+from typing import List, Dict, Union, Any
 from .schemas import InterviewQuestion, AnswerItem, AnswerScore
 import torch
 
@@ -24,7 +24,7 @@ class AnswerEvaluator:
     
     def evaluate_answer(
         self,
-        question: InterviewQuestion,
+        question: Any,  # Can be database Question model or InterviewQuestion schema
         student_answer: str
     ) -> AnswerScore:
         """Evaluate a single answer using semantic similarity"""
@@ -56,8 +56,8 @@ class AnswerEvaluator:
                 feedback = "Answer needs improvement. Review key concepts."
             
             return AnswerScore(
-                question_id=question.id,
-                question_text=question.question,
+                question_id=str(question.id),
+                question_text=question.question_text,
                 similarity=round(similarity, 3),
                 marks_obtained=round(marks, 2),
                 max_marks=question.max_marks,
@@ -70,7 +70,7 @@ class AnswerEvaluator:
     
     def _fallback_evaluate(
         self,
-        question: InterviewQuestion,
+        question: Any,  # Can be database Question model or InterviewQuestion schema
         student_answer: str
     ) -> AnswerScore:
         """Simple keyword-based fallback evaluation"""
@@ -92,8 +92,8 @@ class AnswerEvaluator:
             feedback = "Answer lacks key concepts."
         
         return AnswerScore(
-            question_id=question.id,
-            question_text=question.question,
+            question_id=str(question.id),
+            question_text=question.question_text,
             similarity=round(similarity, 3),
             marks_obtained=round(marks, 2),
             max_marks=question.max_marks,

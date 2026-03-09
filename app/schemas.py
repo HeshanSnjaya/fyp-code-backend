@@ -34,8 +34,11 @@ class InterviewQuestion(BaseModel):
     pattern: str
     question: str
     difficulty: str  # "easy", "medium", "hard"
+    question_type: str = "text"  # "text" or "code"
     expected_keywords: List[str]
     max_marks: float = 1.0
+    function_name: Optional[str] = None  # For code questions
+    test_cases: Optional[List[Dict]] = None  # For code questions
 
 class AnalyzeResponse(BaseModel):
     repo_url: str
@@ -60,10 +63,12 @@ class EvaluateAnswersRequest(BaseModel):
 class AnswerScore(BaseModel):
     question_id: str
     question_text: str
+    question_type: str = "text"
     similarity: float
     marks_obtained: float
     max_marks: float
     feedback: str
+    code_results: Optional[Dict] = None  # For code question results
 
 class FinalResult(BaseModel):
     answer_scores: List[AnswerScore]
@@ -82,6 +87,10 @@ class DifficultyEnum(str, Enum):
     EASY = "easy"
     MEDIUM = "medium"
     HARD = "hard"
+
+class QuestionTypeEnum(str, Enum):
+    TEXT = "text"
+    CODE = "code"
 
 class TestStatusEnum(str, Enum):
     ANALYZING = "analyzing"
@@ -120,13 +129,17 @@ class QuestionCreate(BaseModel):
     pattern: str = Field(..., description="Algorithm or pattern category")
     question_text: str
     difficulty: DifficultyEnum
+    question_type: QuestionTypeEnum = QuestionTypeEnum.TEXT
     expected_keywords: List[str]
+    test_cases: Optional[List[Dict]] = None  # For code questions
     max_marks: float = 1.0
 
 class QuestionUpdate(BaseModel):
     question_text: Optional[str] = None
     difficulty: Optional[DifficultyEnum] = None
+    question_type: Optional[QuestionTypeEnum] = None
     expected_keywords: Optional[List[str]] = None
+    test_cases: Optional[List[Dict]] = None
     max_marks: Optional[float] = None
     is_active: Optional[bool] = None
 
@@ -135,7 +148,9 @@ class QuestionResponse(BaseModel):
     pattern: str
     question_text: str
     difficulty: str
+    question_type: str
     expected_keywords: List[str]
+    test_cases: Optional[List[Dict]] = None
     max_marks: float
     is_active: bool
     created_at: datetime

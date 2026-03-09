@@ -1,10 +1,11 @@
 from sentence_transformers import SentenceTransformer, util
 from typing import List, Dict, Union, Any
 from .schemas import InterviewQuestion, AnswerItem, AnswerScore
+from .code_evaluator import code_evaluator
 import torch
 
 class AnswerEvaluator:
-    """SBERT-based answer evaluator"""
+    """SBERT-based answer evaluator with code execution support"""
     
     def __init__(self):
         self.model = None
@@ -27,7 +28,92 @@ class AnswerEvaluator:
         question: Any,  # Can be database Question model or InterviewQuestion schema
         student_answer: str
     ) -> AnswerScore:
-        """Evaluate a single answer using semantic similarity"""
+        """Evaluate a single answer using semantic similarity or code execution"""
+        
+        # Determine question type
+        question_type = getattr(question, 'question_type', 'text')
+        
+        # Handle code questions
+        if question_type == 'code':
+            return self._evaluate_code_answer(question, student_answer)
+        
+        # Handle text questions (existing logic)
+        return self._evaluate_text_answer(question, student_answer)
+    
+    def _evaluate_code_answer(
+        self,
+        question: Any,
+        student_code: str
+    ) -> AnswerScore:
+        """Evaluate a code question by running test cases"""
+        
+        # Extract function name and test cases from question
+        function_name = getattr(question, 'expected_keywords', [None])[0] if hasattr(question, 'expected_keywords') else None
+        
+        # For database Question models, function name might be in expected_keywords[0]
+        # For InterviewQuestion schemas, we might have it as an attribute
+        if hasattr(question, 'function_name'):
+            function_name = question.function_name
+        elif hasattr(question, 'expected_keywords') and question.expected_keywords:
+            # Try to extract function name from keywords
+            for kw in question.expected_keywords:
+                if '_' in kw or kw.islower():  # Likely a function name
+                    function_name = kw
+                    break
+        
+        test_cases = getattr(question, 'test_cases', [])
+        
+        if not function_name:
+            return AnswerScore(
+                question_id=str(question.id),
+                question_text=question.question_text,
+                question_type="code",
+                similarity=0.0,
+                marks_obtained=0.0,
+                max_marks=question.max_marks,
+                feedback="Error: Function name not specified for code question.",
+                code_results=None
+            )
+        
+        if not test_cases:
+            return AnswerScore(
+                question_id=str(question.id),
+                question_text=question.question_text,
+                question_type="code",
+                similarity=0.0,
+                marks_obtained=0.0,
+                max_marks=question.max_marks,
+                feedback="Error: No test cases defined for code question.",
+                code_results=None
+            )
+        
+        # Evaluate the code
+        results = code_evaluator.evaluate_code(
+            code=student_code,
+            test_cases=test_cases,
+            function_name=function_name
+        )
+        
+        # Calculate marks based on pass rate
+        marks = question.max_marks * results["score"]
+        
+        return AnswerScore(
+            question_id=str(question.id),
+            question_text=question.question_text,
+            question_type="code",
+            similarity=results["pass_rate"],
+            marks_obtained=round(marks, 2),
+            max_marks=question.max_marks,
+            feedback=results["feedback"],
+            code_results=results
+        )
+    
+    def _evaluate_text_answer(
+        self,
+        question: Any,
+        student_answer: str
+    ) -> AnswerScore:
+        """Evaluate a text answer using semantic similarity (existing logic)"""
         
         if not self.loaded or not self.model:
             return self._fallback_evaluate(question, student_answer)
@@ -58,6 +144,7 @@ class AnswerEvaluator:
             return AnswerScore(
                 question_id=str(question.id),
                 question_text=question.question_text,
+                question_type="text",
                 similarity=round(similarity, 3),
                 marks_obtained=round(marks, 2),
                 max_marks=question.max_marks,
@@ -94,6 +181,7 @@ class AnswerEvaluator:
         return AnswerScore(
             question_id=str(question.id),
             question_text=question.question_text,
+            question_type=getattr(question, 'question_type', 'text'),
             similarity=round(similarity, 3),
             marks_obtained=round(marks, 2),
             max_marks=question.max_marks,

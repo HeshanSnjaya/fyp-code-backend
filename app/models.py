@@ -13,6 +13,10 @@ class DifficultyLevel(str, enum.Enum):
     MEDIUM = "medium"
     HARD = "hard"
 
+class QuestionType(str, enum.Enum):
+    TEXT = "text"
+    CODE = "code"
+
 class TestStatus(str, enum.Enum):
     ANALYZING = "analyzing"
     READY = "ready"
@@ -41,7 +45,9 @@ class Question(Base):
     pattern = Column(String(100), nullable=False, index=True)
     question_text = Column(Text, nullable=False)
     difficulty = Column(Enum(DifficultyLevel), nullable=False)
+    question_type = Column(Enum(QuestionType), default=QuestionType.TEXT, nullable=False)
     expected_keywords = Column(JSON, nullable=False)
+    test_cases = Column(JSON, nullable=True)  # For code questions
     max_marks = Column(Float, default=1.0)
     is_active = Column(Boolean, default=True)
     created_by = Column(Integer, ForeignKey("users.id"))
